@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>VeriLens — Vernacular Fact Checker</title>
+
+/* ── Reset & Variables ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:        #0c0c0f;
+  --surface:   #141418;
+  --surface2:  #1c1c22;
+  --border:    #2a2a35;
+  --border2:   #3a3a48;
+  --text:      #e8e8f0;
+  --muted:     #7a7a94;
+  --accent:    #e8c84a;
+  --accent2:   #c4a832;
+  --green:     #22c55e;
+  --amber:     #f59e0b;
+  --red:       #ef4444;
+  --blue:      #60a5fa;
+  --radius:    12px;
+  --font-head: 'Playfair Display', serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+
+
+/* ── Grain overlay ── */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:.35;
+}
+
+/* ── Header ── */
+header{
+  border-bottom:1px solid var(--border);
+  padding:1.5rem 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  background:rgba(12,12,15,.92);
+  backdrop-filter:blur(16px);
+}
+.logo{display:flex;align-items:center;gap:.75rem}
+.logo-mark{
+  width:36px;height:36px;border-radius:8px;
+  background:var(--accent);
+  display:grid;place-items:center;
+  font-family:var(--font-head);font-weight:900;font-size:1.1rem;
+  color:#0c0c0f;flex-shrink:0;
+}
+.logo-text{font-family:var(--font-head);font-size:1.4rem;font-weight:700;letter-spacing:-.02em}
+.logo-text span{color:var(--accent)}
+.nav-tag{
+  font-family:var(--font-mono);font-size:.7rem;letter-spacing:.1em;
+  color:var(--muted);background:var(--surface2);
+  padding:.3rem .7rem;border-radius:20px;border:1px solid var(--border);
+  text-transform:uppercase;
+}
+
+/* ── Layout ── */
+main{max-width:900px;margin:0 auto;padding:3rem 2rem 6rem}
+
+/* ── Hero ── */
+.hero{text-align:center;padding:3rem 0 3.5rem;position:relative}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:.5rem;
+  font-family:var(--font-mono);font-size:.7rem;letter-spacing:.15em;
+  color:var(--accent);text-transform:uppercase;
+  background:rgba(232,200,74,.08);border:1px solid rgba(232,200,74,.2);
+  padding:.4rem 1rem;border-radius:20px;margin-bottom:1.5rem;
+}
+.hero-eyebrow::before{content:'◆';font-size:.5rem}
+h1{
+  font-family:var(--font-head);font-size:clamp(2.2rem,6vw,3.8rem);
+  font-weight:900;line-height:1.08;letter-spacing:-.03em;
+  margin-bottom:1rem;
+}
+h1 em{color:var(--accent);font-style:normal;position:relative}
+h1 em::after{
+  content:'';position:absolute;left:0;bottom:-4px;width:100%;height:2px;
+  background:var(--accent);opacity:.4;
+}
+.hero-sub{
+  color:var(--muted);font-size:1.05rem;max-width:520px;
+  margin:0 auto 2rem;line-height:1.65;font-weight:300;
+}
+.lang-badges{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
+.lang-badge{
+  font-family:var(--font-mono);font-size:.65rem;letter-spacing:.08em;
+  color:var(--muted);background:var(--surface2);
+  border:1px solid var(--border);padding:.3rem .65rem;border-radius:4px;
+}
+
+/* ── Input Card ── */
+.input-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:1.5rem;
+  margin-bottom:2rem;
+  position:relative;overflow:hidden;
+}
+.input-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),transparent);
+}
+.input-label{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:.75rem;
+}
+.input-label span{
+  font-family:var(--font-mono);font-size:.72rem;letter-spacing:.08em;
+  color:var(--muted);text-transform:uppercase;
+}
+#char-count{color:var(--accent);transition:color .2s}
+textarea{
+  width:100%;background:var(--surface2);
+  border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-family:var(--font-body);font-size:1rem;
+  padding:1rem;resize:none;height:110px;
+  transition:border-color .2s,box-shadow .2s;outline:none;line-height:1.6;
+}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,200,74,.1)}
+textarea::placeholder{color:var(--muted)}
+
+.input-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:1rem;gap:1rem;flex-wrap:wrap;
+}
+.lang-hint{
+  font-family:var(--font-mono);font-size:.7rem;color:var(--muted);
+  display:flex;align-items:center;gap:.4rem;
+}
+.lang-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+
+#check-btn{
+  display:flex;align-items:center;gap:.6rem;
+  background:var(--accent);color:#0c0c0f;
+  border:none;border-radius:8px;cursor:pointer;
+  padding:.75rem 1.75rem;font-family:var(--font-body);
+  font-weight:500;font-size:.95rem;letter-spacing:.01em;
+  transition:background .2s,transform .15s,box-shadow .2s;
+  flex-shrink:0;
+}
+#check-btn:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 8px 24px rgba(232,200,74,.25)}
+#check-btn:active{transform:translateY(0)}
+#check-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-icon{font-size:1.1rem;transition:transform .3s}
+#check-btn:hover .btn-icon{transform:translateX(3px)}
+
+/* ── Loading ── */
+.loading{
+  display:none;text-align:center;padding:3rem;
+  animation:fadeIn .3s ease;
+}
+.loading.show{display:block}
+.spinner{
+  width:48px;height:48px;border:3px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .8s linear infinite;margin:0 auto 1rem;
+}
+.loading-steps{
+  display:flex;flex-direction:column;gap:.5rem;align-items:center;
+  font-family:var(--font-mono);font-size:.75rem;color:var(--muted);
+}
+.loading-step{
+  display:flex;align-items:center;gap:.5rem;opacity:0;
+  animation:stepIn .4s ease forwards;
+}
+.loading-step.done{color:var(--green)}
+.step-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* ── Result Panel ── */
+#result-panel{display:none;animation:slideUp .4s cubic-bezier(.16,1,.3,1)}
+#result-panel.show{display:block}
+
+.verdict-banner{
+  border-radius:var(--radius);padding:1.75rem;
+  margin-bottom:1.5rem;position:relative;overflow:hidden;
+  border:1px solid var(--border);
+}
+.verdict-banner::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at top right, var(--v-color,#22c55e) 0%, transparent 65%);
+  opacity:.07;pointer-events:none;
+}
+.verdict-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.verdict-label{
+  font-family:var(--font-mono);font-size:.65rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:.4rem;
+}
+.verdict-text{
+  font-family:var(--font-head);font-size:1.8rem;font-weight:700;
+  line-height:1.1;
+}
+.verdict-confidence{
+  font-family:var(--font-mono);font-size:.75rem;
+  color:var(--muted);margin-top:.4rem;
+}
+
+/* Circular Score */
+.score-ring{flex-shrink:0;width:90px;height:90px;position:relative}
+.score-ring svg{transform:rotate(-90deg)}
+.score-ring-bg{fill:none;stroke:var(--border2);stroke-width:6}
+.score-ring-fill{fill:none;stroke-width:6;stroke-linecap:round;
+  transition:stroke-dashoffset 1.2s cubic-bezier(.16,1,.3,1)}
+.score-center{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.score-number{font-family:var(--font-head);font-size:1.4rem;font-weight:700;line-height:1}
+.score-suffix{font-family:var(--font-mono);font-size:.6rem;color:var(--muted);margin-top:2px}
+
+/* ── Grid ── */
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-bottom:1.5rem}
+.info-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.1rem 1.2rem;
+}
+.info-card-label{
+  font-family:var(--font-mono);font-size:.65rem;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:.6rem;
+}
+.tag-row{display:flex;flex-wrap:wrap;gap:.4rem;min-height:24px}
+.tag{
+  font-family:var(--font-mono);font-size:.68rem;
+  padding:.25rem .55rem;border-radius:4px;
+  background:var(--surface2);border:1px solid var(--border);color:var(--muted);
+}
+.tag.keyword{color:var(--blue);border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.07)}
+.tag.hedge{color:var(--amber);border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.07)}
+.tag.strong{color:var(--green);border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.07)}
+.lang-badge-big{
+  display:inline-flex;align-items:center;gap:.5rem;
+  font-family:var(--font-mono);font-size:.8rem;
+  color:var(--text);
+}
+.lang-icon{font-size:1.2rem}
+
+/* ── Analysis Bar ── */
+.analysis-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.2rem 1.4rem;margin-bottom:1.5rem;
+}
+.analysis-title{
+  font-family:var(--font-mono);font-size:.65rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:1rem;
+}
+.factor{display:flex;align-items:center;gap:.75rem;margin-bottom:.7rem}
+.factor-label{font-size:.8rem;color:var(--muted);min-width:140px;flex-shrink:0}
+.factor-bar-track{flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.factor-bar-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.16,1,.3,1)}
+.factor-val{font-family:var(--font-mono);font-size:.72rem;color:var(--text);min-width:28px;text-align:right}
+
+/* ── Sources ── */
+.sources-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.2rem 1.4rem;
+}
+.sources-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1rem;
+}
+.sources-title{
+  font-family:var(--font-mono);font-size:.65rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);
+}
+.sources-count{
+  font-family:var(--font-mono);font-size:.7rem;
+  color:var(--accent);background:rgba(232,200,74,.1);
+  padding:.2rem .55rem;border-radius:10px;
+}
+.source-item{
+  display:flex;align-items:flex-start;gap:.75rem;
+  padding:.75rem 0;border-bottom:1px solid var(--border);
+}
+.source-item:last-child{border-bottom:none}
+.source-badge{
+  width:28px;height:28px;border-radius:6px;flex-shrink:0;
+  display:grid;place-items:center;font-size:.65rem;font-weight:600;
+  font-family:var(--font-mono);margin-top:2px;
+}
+.source-badge.trusted{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.source-badge.untrusted{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.source-info{flex:1;min-width:0}
+.source-title{font-size:.88rem;font-weight:500;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.source-domain{
+  font-family:var(--font-mono);font-size:.67rem;color:var(--muted);
+  margin:.2rem 0 .3rem;
+}
+.source-snippet{font-size:.78rem;color:var(--muted);line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.source-link{
+  font-family:var(--font-mono);font-size:.65rem;color:var(--accent);
+  text-decoration:none;opacity:.7;transition:opacity .2s;
+}
+.source-link:hover{opacity:1}
+
+/* ── Error ── */
+.error-box{
+  background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);
+  border-radius:8px;padding:1rem 1.2rem;
+  font-size:.85rem;color:#fca5a5;display:none;margin-top:.75rem;
+}
+.error-box.show{display:block}
+
+/* ── History ── */
+.history-section{margin-top:3rem}
+.section-head{
+  display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem;
+}
+
+}
+.history-item:hover{border-color:var(--border2)}
+.h-score{
+  font-family:var(--font-head);font-size:1.1rem;font-weight:700;
+  min-width:36px;text-align:center;flex-shrink:0;
+}
+.h-claim{flex:1;font-size:.85rem;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.h-verdict{
+  font-family:var(--font-mono);font-size:.65rem;letter-spacing:.05em;
+  padding:.25rem .6rem;border-radius:4px;flex-shrink:0;
+}
+.h-verdict.credible{background:rgba(34,197,94,.1);color:var(--green)}
+.h-verdict.mixed{background:rgba(245,158,11,.1);color:var(--amber)}
+.h-verdict.misleading{background:rgba(239,68,68,.1);color:var(--red)}
+.h-lang{font-family:var(--font-mono);font-size:.65rem;color:var(--muted)}
+
+/* ── Stats bar ── */
+.stats-strip{
+  display:flex;gap:1rem;margin-bottom:2rem;flex-wrap:wrap;
+}
+.stat-pill{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:.65rem 1.1rem;
+  display:flex;align-items:center;gap:.5rem;
+}
+.stat-val{font-family:var(--font-head);font-size:1.2rem;font-weight:700}
+.stat-label{font-size:.75rem;color:var(--muted)}
+.stat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ── Animations ── */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes stepIn{from{opacity:0;transform:translateX(-8px)}to{opacity:.8;transform:translateX(0)}}
+
+/* ── Responsive ── */
+@media(max-width:600px){
+  header{padding:1rem}
+  main{padding:2rem 1rem 5rem}
+  .verdict-top{flex-direction:column}
+  .score-ring{align-self:flex-start}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">V</div>
+    <div class="logo-text">Veri<span>Lens</span></div>
+  </div>
+  <span class="nav-tag">Vernacular Fact-Checker</span>
+</header>
+
+<main>
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-eyebrow">AI-Powered • Multi-Language • Real-Time</div>
+    <h1>Verify News.<br/>Detect <em>Misinformation.</em></h1>
+    <p class="hero-sub">Paste any news claim in any language. Our NLP pipeline analyses it, cross-references trusted sources, and returns a credibility score in seconds.</p>
+    <div class="lang-badges">
+      <span class="lang-badge">English</span>
+      <span class="lang-badge">हिन्दी</span>
+      <span class="lang-badge">বাংলা</span>
+      <span class="lang-badge">தமிழ்</span>
+      <span class="lang-badge">తెలుగు</span>
+      <span class="lang-badge">मराठी</span>
+      <span class="lang-badge">ਪੰਜਾਬੀ</span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-strip" id="stats-strip">
+    <div class="stat-pill">
+      <div class="stat-dot" style="background:var(--accent)"></div>
+      <span class="stat-val" id="s-total">—</span>
+      <span class="stat-label">Checked</span>
+    </div>
+    <div class="stat-pill">
+      <div class="stat-dot" style="background:var(--green)"></div>
+      <span class="stat-val" id="s-credible">—</span>
+      <span class="stat-label">Credible</span>
+    </div>
+    <div class="stat-pill">
+      <div class="stat-dot" style="background:var(--amber)"></div>
+      <span class="stat-val" id="s-mixed">—</span>
+      <span class="stat-label">Mixed</span>
+    </div>
+    <div class="stat-pill">
+      <div class="stat-dot" style="background:var(--red)"></div>
+      <span class="stat-val" id="s-misleading">—</span>
+      <span class="stat-label">Misleading</span>
+    </div>
+  </div>
+
+  <!-- Input Card -->
+  <div class="input-card">
+    <div class="input-label">
+      <span>Enter News Claim</span>
+      <span id="char-count">0 / 1000</span>
+    </div>
+    <textarea id="claim-input"
+      placeholder="Paste a news headline or statement here… (supports Hindi, Bengali, Tamil, Telugu and more)"></textarea>
+    <div class="error-box" id="error-box"></div>
+    <div class="input-footer">
+      <span class="lang-hint">
+        <span class="lang-dot"></span>
+        Multi-language NLP active
+      </span>
+      <button id="check-btn">
+        <span>Analyse Claim</span>
+        <span class="btn-icon">→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-steps" id="loading-steps"></div>
+  </div>
+
+  <!-- Result Panel -->
+  <div id="result-panel">
+
+    <!-- Verdict Banner -->
+    <div class="verdict-banner" id="verdict-banner">
+      <div class="verdict-top">
+        <div>
+          <div class="verdict-label">Verdict</div>
+          <div class="verdict-text" id="verdict-text">—</div>
+          <div class="verdict-confidence" id="verdict-conf">Confidence: —%</div>
+        </div>
+        <div class="score-ring" id="score-ring">
+          <svg width="90" height="90" viewBox="0 0 90 90">
+            <circle class="score-ring-bg" cx="45" cy="45" r="39"/>
+            <circle class="score-ring-fill" id="ring-fill" cx="45" cy="45" r="39"
+              stroke-dasharray="245" stroke-dashoffset="245"/>
+          </svg>
+          <div class="score-center">
+            <span class="score-number" id="score-number">—</span>
+            <span class="score-suffix">/100</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tags Grid -->
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-label">Keywords Extracted</div>
+        <div class="tag-row" id="keyword-tags"></div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Hedge Words</div>
+        <div class="tag-row" id="hedge-tags"></div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Strong Claims</div>
+        <div class="tag-row" id="strong-tags"></div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Language Detected</div>
+        <div style="margin-top:.3rem">
+          <span class="lang-badge-big" id="lang-display"><span class="lang-icon">🌐</span><span>—</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analysis Factors -->
+    <div class="analysis-card">
+      <div class="analysis-title">Score Breakdown</div>
+      <div id="factor-bars"></div>
+    </div>
+
+    <!-- Sources -->
+    <div class="sources-card">
+      <div class="sources-header">
+        <span class="sources-title">Web Sources Found</span>
+        <span class="sources-count" id="sources-count">0 sources</span>
+      </div>
+      <div id="sources-list"></div>
+    </div>
+
+  </div><!-- /result-panel -->
+
+  <!-- History -->
+  <div class="history-section" id="history-section" style="display:none">
+    <div class="section-head">
+      <span class="section-title">Recent Checks</span>
+      <div class="section-line"></div>
+    </div>
+    <div class="history-grid" id="history-grid"></div>
+  </div>
+
+</main>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const claim   = $('claim-input');
+const btn     = $('check-btn');
+const loading = $('loading');
+const result  = $('result-panel');
+const errBox  = $('error-box');
+
+const STEPS = [
+  'Tokenising text…',
+  'Extracting keywords…',
+  'Querying trusted sources…',
+  'Scoring credibility…',
+  'Compiling results…'
+];
+
+// ── Char counter ───────────────────────────────────────────────────────────
+claim.addEventListener('input', () => {
+  const n = claim.value.length;
+  $('char-count').textContent = `${n} / 1000`;
+  $('char-count').style.color = n > 900 ? 'var(--red)' : n > 700 ? 'var(--amber)' : 'var(--accent)';
+});
+
+// ── Loading animation ──────────────────────────────────────────────────────
+let stepTimer = null;
+function showLoading() {
+  loading.classList.add('show');
+  result.style.display = 'none';
+  errBox.classList.remove('show');
+  const container = $('loading-steps');
+  container.innerHTML = '';
+  let i = 0;
+  const next = () => {
+    if (i >= STEPS.length) return;
+    const el = document.createElement('div');
+    el.className = 'loading-step';
+    el.style.animationDelay = (i * 0.18) + 's';
+    el.innerHTML = `<span class="step-dot"></span><span>${STEPS[i]}</span>`;
+    container.appendChild(el);
+    i++;
+    stepTimer = setTimeout(next, 420);
+  };
+  next();
+}
+function hideLoading() {
+  clearTimeout(stepTimer);
+  loading.classList.remove('show');
+}
+
+// ── Render result ──────────────────────────────────────────────────────────
+function setColor(el, color) { el.style.color = color; }
+
+function renderRing(score, color) {
+  const circumference = 245;
+  const offset = circumference - (score / 100) * circumference;
+  const fill = $('ring-fill');
+  fill.style.stroke = color;
+  fill.style.strokeDashoffset = circumference; // reset
+  requestAnimationFrame(() => {
+    fill.style.strokeDashoffset = offset;
+  });
+  $('score-number').textContent = Math.round(score);
+  setColor($('score-number'), color);
+}
+
+function renderTags(containerId, items, cls) {
+  const el = $(containerId);
+  el.innerHTML = items.length
+    ? items.map(t => `<span class="tag ${cls}">${t}</span>`).join('')
+    : '<span class="tag" style="opacity:.4">None detected</span>';
+}
+
+function renderFactors(analysis, score) {
+  const factors = [
+    { label: 'Base credibility',  val: 50,                        color: 'var(--muted)',  max: 100 },
+    { label: 'Trusted sources',   val: analysis.trusted_count,    color: 'var(--green)',  max: 6   },
+    { label: 'Total sources',     val: analysis.source_count,     color: 'var(--blue)',   max: 10  },
+    { label: 'Hedge penalty',     val: analysis.hedge_penalty,    color: 'var(--red)',    max: 20  },
+    { label: 'Source bonus pts',  val: analysis.source_bonus,     color: 'var(--green)',  max: 48  },
+    { label: 'Final score',       val: score,                     color: 'var(--accent)', max: 100 },
+  ];
+  $('factor-bars').innerHTML = factors.map(f => {
+    const pct = Math.min(100, (f.val / f.max) * 100);
+    return `<div class="factor">
+      <span class="factor-label">${f.label}</span>
+      <div class="factor-bar-track">
+        <div class="factor-bar-fill" style="width:0%;background:${f.color}"
+          data-target="${pct}"></div>
+      </div>
+      <span class="factor-val">${f.val}</span>
+    </div>`;
+  }).join('');
+  // animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.factor-bar-fill').forEach(bar => {
+      bar.style.width = bar.dataset.target + '%';
+    });
+  }, 50);
+}
+
+function renderSources(sources) {
+  $('sources-count').textContent = `${sources.length} source${sources.length !== 1 ? 's' : ''}`;
+  if (!sources.length) {
+    $('sources-list').innerHTML = '<p style="color:var(--muted);font-size:.85rem;padding:.5rem 0">No web results found for this query.</p>';
+    return;
+  }
+ ta) {
+  const banner = $('verdict-banner');
+  banner.style.setProperty('--v-color', data.color);
+
+  $('verdict-text').textContent  = data.verdict;
+  setColor($('verdict-text'), data.color);
+  $('verdict-conf').textContent  = `Confidence: ${data.confidence}%`;
+
+  renderRing(data.score, data.color);
+  renderTags('keyword-tags', data.keywords || [],     'keyword');
+  renderTags('hedge-tags',   data.hedges   || [],     'hedge');
+  renderTags('strong-tags',  data.strong_words || [], 'strong');
+
+  const langMap = { en: '🇬🇧 English', multilingual: '🌐 Multilingual / Vernacular' };
+  $('lang-display').innerHTML = `<span class="lang-icon">${langMap[data.language]?.split(' ')[0] || '🌐'}</span>
+    <span>${langMap[data.language] || data.language}</span>`;
+
+  renderFactors(data.analysis, data.score);
+  renderSources(data.sources || []);
+
+  result.classList.add('show');
+  result.style.display = 'block';
+  result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── Check claim ────────────────────────────────────────────────────────────
+btn.addEventListener('click', async () => {
+  const text = claim.value.trim();
+  if (!text) { showError('Please enter a news claim to check.'); return; }
+  if (text.length < 10) { showError('Please enter a more complete claim (at least 10 characters).'); return; }
+
+  btn.disabled = true;
+  btn.querySelector('span:first-child').textContent = 'Analysing…';
+  showLoading();
+
+  try {
+    const res  = await fetch('/api/check', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ claim: text }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Server error');
+    hideLoading();
+    renderResult(data);
+    loadStats();
+    loadHistory();
+  } catch (err) {
+    hideLoading();
+    showError(err.message || 'Failed to connect to the fact-checking server.');
+  } finally {
+    btn.disabled = false;
+    btn.querySelector('span:first-child').textContent = 'Analyse Claim';
+  }
+});
+
+// allow Enter (without shift) to submit
+claim.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); btn.click(); }
+});
+
+function showError(msg) {
+  errBox.textContent = '⚠ ' + msg;
+  errBox.classList.add('show');
+}
+
+
+// ── History ────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const items = await fetch('/api/history').then(r => r.json());
+    if (!items.length) return;
+    $('history-section').style.display = 'block';
+    const verdictClass = v => {
+      if (v.includes('Credible'))   return 'credible';
+      if (v.includes('Misleading')) return 'misleading';
+      return 'mixed';
+    };
+    const verdictColor = v => {
+      if (v.includes('Credible'))   return 'var(--green)';
+      if (v.includes('Misleading')) return 'var(--red)';
+      return 'var(--amber)';
+    };
+    $('history-grid').innerHTML = items.slice(0, 8).map(item => `
+      <div class="history-item">
+        <span class="h-score" style="color:${verdictColor(item.verdict)}">${Math.round(item.score)}</span>
+        <span class="h-claim" title="${item.claim}">${item.claim}</span>
+        <span class="h-verdict ${verdictClass(item.verdict)}">${item.verdict.split(' ').slice(-1)[0]}</span>
+        <span class="h-lang">${item.language}</span>
+      </div>
+    `).join('');
+  } catch {}
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+loadStats();
+loadHistory();
