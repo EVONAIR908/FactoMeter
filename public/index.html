@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>FactoMeter: fact-check news in your language</title>
+    <meta name="description" content="Check regional-language news claims against sources.">
+    <meta property="og:title" content="FactoMeter">
+    <meta property="og:description" content="Fact-check news in your language.">
+    <meta property="og:image" content="https://YOUR-SITE.vercel.app/og.png">
+    <link rel="icon" href="/logo.svg">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;700&family=Anek+Devanagari:wght@400;700&family=Anek+Latin:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0c1f18;
+            --panel: #132e23;
+            --line: #3a6b54;
+            --text: #e6f4ec;
+            --muted: #a3c4b3;
+            --accent: #5fd39a
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 17px/1.6 "Anek Latin", "Anek Devanagari", "Anek Bangla", sans-serif
+        }
+
+        main {
+            max-width: 680px;
+            margin: auto;
+            padding: 32px 18px
+        }
+
+        header {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: 700
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 6vw, 2.6rem);
+            line-height: 1.15
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 130px;
+            padding: 14px;
+            font: inherit;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 10px
+        }
+
+        button {
+            margin-top: 12px;
+            padding: 12px 24px;
+            font: inherit;
+            font-weight: 700;
+            color: #06140e;
+            background: var(--accent);
+            border: 0;
+            border-radius: 8px;
+            cursor: pointer
+        }
+
+        button:disabled {
+            opacity: .6
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 2px
+        }
+
+        .trap {
+            position: absolute;
+            left: -9999px
+        }
+
+        #result {
+            margin-top: 28px;
+            border-top: 1px solid var(--line)
+        }
+
+        meter {
+            width: 100%;
+            height: 28px
+        }
+
+        a {
+            color: var(--accent);
+            overflow-wrap: anywhere
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <header><img src="/logo.svg" alt="FactoMeter logo" width="44" height="44">FactoMeter</header>
+        <h1>Check a news claim before you forward it</h1>
+        <form id="form">
+            <label for="claim">News statement, in any supported language</label>
+            <textarea id="claim" required minlength="10" maxlength="600"></textarea>
+            <input class="trap" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button id="btn">Check claim</button>
+        </form>
+        <p id="status" role="status"></p>
+        <section id="result" hidden>
+            <h2 id="verdict"></h2>
+            <meter id="meter" min="0" max="100" low="40" high="70" optimum="100" aria-label="Credibility score"></meter>
+            <p id="score"></p>
+            <p id="explain"></p>
+            <h3>Corrected statement (AI-written, verify it)</h3>
+            <p id="correct"></p>
+            <h3>Pages consulted</h3>
+            <ul id="sources"></ul>
+        </section>
+        <p><a href="/privacy.html">Privacy policy</a></p>
+    </main>
+    <script>
+        const $ = id => document.getElementById(id);
+        $("form").onsubmit = async e => {
+            e.preventDefault();
+            $("btn").disabled = true; $("result").hidden = true;
+            $("status").textContent = "Checking. This can take a minute.";
+            try {
+                const r = await fetch("/api/check", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: $("claim").value, website: $("website").value })
+                });
+                const d = await r.json();
+                if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Check your input.");
+                $("verdict").textContent = d.verdict;
+                $("meter").value = d.score;
+                $("score").textContent = `Credibility: ${d.score}/100` +
+                    (d.style_score != null ? `. Writing-style score: ${d.style_score}/100` : "");
+                $("explain").textContent = d.explanation;
+                $("correct").textContent = d.correct_statement || "Not enough evidence to give one.";
+                $("sources").replaceChildren(...d.sources.filter(s => s.url.startsWith("https://")).map(s => {
+                    const li = document.createElement("li"), a = document.createElement("a");
+                    a.href = s.url; a.textContent = s.title; a.target = "_blank"; a.rel = "noopener";
+                    li.append(a); return li;
+                }));
+                $("result").hidden = false; $("status").textContent = "";
+            } catch (err) { $("status").textContent = err.message; }
+            $("btn").disabled = false;
+        };
+    </script>
+</body>
+
+</html>
